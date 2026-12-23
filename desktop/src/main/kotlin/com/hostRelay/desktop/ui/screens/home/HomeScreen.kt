@@ -87,9 +87,9 @@ private fun Modifier.landscapeFade(background: Color, light: Boolean, titleStart
     val clear = background.copy(alpha = 0f)
     val sides = if (light) {
         Brush.horizontalGradient(
-            0f to background, .015f to background.copy(.88f), .045f to background.copy(.28f),
-            .08f to clear, .92f to clear,
-            .955f to background.copy(.28f), .985f to background.copy(.88f), 1f to background,
+            0f to background, .01f to background.copy(.72f), .03f to background.copy(.18f),
+            .055f to clear, .945f to clear,
+            .97f to background.copy(.18f), .99f to background.copy(.72f), 1f to background,
         )
     } else {
         Brush.horizontalGradient(
@@ -101,9 +101,9 @@ private fun Modifier.landscapeFade(background: Color, light: Boolean, titleStart
     val vertical = if (light) {
         // Keep the landscape in full color until the title, even when the window is short.
         Brush.verticalGradient(
-            0f to background, .025f to background.copy(.78f), .065f to background.copy(.22f), .11f to clear,
-            titleStart to clear, titleStart + .12f to background.copy(.34f),
-            titleStart + .26f to background.copy(.93f), titleStart + .35f to background,
+            0f to background, .015f to background.copy(.66f), .045f to background.copy(.15f), .075f to clear,
+            titleStart + .05f to clear, titleStart + .16f to background.copy(.22f),
+            titleStart + .31f to background.copy(.87f), titleStart + .39f to background,
         )
     } else {
         Brush.verticalGradient(
@@ -116,9 +116,9 @@ private fun Modifier.landscapeFade(background: Color, light: Boolean, titleStart
 
 private fun Modifier.titleGlow(color: Color) = drawBehind {
     if (size.isEmpty()) return@drawBehind
-    val radius = size.height * 1.12f
+    val radius = size.height * .98f
     val halo = Brush.radialGradient(
-        0f to color.copy(.82f), .6f to color.copy(.68f), 1f to color.copy(0f),
+        0f to color.copy(.48f), .62f to color.copy(.36f), 1f to color.copy(0f),
         center = center, radius = radius,
     )
     scale(scaleX = (size.width * .78f + 36.dp.toPx()) / radius, scaleY = 1f) {
@@ -152,13 +152,14 @@ private fun GameMenu(game: Game, configured: Boolean, modifier: Modifier, onSetu
                 style = TextStyle(
                     fontWeight = FontWeight.Black,
                     letterSpacing = if (compact) (-1).sp else (-2).sp,
-                    shadow = Shadow(backdrop, blurRadius = 20f),
+                    shadow = Shadow(backdrop, blurRadius = if (light) 10f else 20f),
                 ),
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Spacer(Modifier.size(28.dp, 1.dp).background(Gold))
                 Text(
                     game.caption, color = MaterialTheme.colorScheme.primary,
+                    style = LocalTextStyle.current.copy(shadow = if (light) Shadow(backdrop, blurRadius = 4f) else null),
                     fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 3.sp,
                 )
                 Spacer(Modifier.size(28.dp, 1.dp).background(Gold))
