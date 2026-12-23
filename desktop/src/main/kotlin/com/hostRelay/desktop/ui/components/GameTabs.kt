@@ -25,7 +25,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hostRelay.desktop.ui.games.Game
-import com.hostRelay.desktop.ui.theme.DividerColor
 import com.hostRelay.desktop.ui.theme.Gold
 import kotlinx.coroutines.launch
 
@@ -114,12 +113,12 @@ private fun GameTab(game: Game, selected: Boolean, modifier: Modifier, onClick: 
         ) {
             Text(
                 game.title, Modifier.weight(1f, fill = false), maxLines = 1,
-                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
                 autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 17.sp),
                 fontWeight = FontWeight.Bold,
             )
             GameIcon(game)
         }
-        VerticalDivider(Modifier.align(Alignment.CenterEnd), color = DividerColor)
+        VerticalDivider(Modifier.align(Alignment.CenterEnd))
     }
 }

@@ -47,13 +47,14 @@ fun LauncherHeader(showSparks: Boolean, onSettings: () -> Unit) {
         }
         Spacer(Modifier.width(13.dp))
         val glowRadius = with(LocalDensity.current) { 12.dp.toPx() }
+        val glow = MaterialTheme.colorScheme.tertiary
         Box {
-            TitleLight(Modifier.matchParentSize(), showSparks)
+            TitleLight(Modifier.matchParentSize(), showSparks, glow)
             Text(
-                "host-relay", color = Color.White,
+                "host-relay", color = MaterialTheme.colorScheme.onBackground,
                 style = TextStyle(
                     fontSize = 29.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp,
-                    shadow = Shadow(Color.White.copy(alpha = .86f), blurRadius = glowRadius),
+                    shadow = Shadow(glow.copy(alpha = .86f), blurRadius = glowRadius),
                 ),
             )
         }
@@ -93,13 +94,13 @@ private fun titleRays(): List<Ray> {
 }
 
 @Composable
-private fun TitleLight(modifier: Modifier, showSparks: Boolean) {
+private fun TitleLight(modifier: Modifier, showSparks: Boolean, glow: Color) {
     val rays = remember { titleRays() }
     Box(modifier.drawWithCache {
         val beams = rays.map { ray ->
             val start = Offset(ray.origin.x * size.width, ray.origin.y * size.height)
             val end = start + ray.travel * density
-            val fade = Brush.linearGradient(listOf(Color.White.copy(.2f), Color.White.copy(0f)), start, end)
+            val fade = Brush.linearGradient(listOf(glow.copy(.2f), glow.copy(0f)), start, end)
             Triple(start, end, fade)
         }
         onDrawBehind {
@@ -110,12 +111,12 @@ private fun TitleLight(modifier: Modifier, showSparks: Boolean) {
             }
         }
     }) {
-        if (showSparks) Sparks(Modifier.matchParentSize(), rays)
+        if (showSparks) Sparks(Modifier.matchParentSize(), rays, glow)
     }
 }
 
 @Composable
-private fun Sparks(modifier: Modifier, rays: List<Ray>) {
+private fun Sparks(modifier: Modifier, rays: List<Ray>, glow: Color) {
     val time by rememberInfiniteTransition().animateFloat(
         initialValue = 0f, targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(2880, easing = LinearEasing)),
@@ -127,8 +128,8 @@ private fun Sparks(modifier: Modifier, rays: List<Ray>) {
             val point = start + travel * (age * density)
             val radius = (.6f + .5f * width) * (1f - .5f * age) * density
             val alpha = minOf(age * 8, 1f, (1 - age) * 1.35f)
-            drawCircle(Color.White, radius * 2.2f, point, alpha = alpha * .12f)
-            drawCircle(Color.White, radius, point, alpha = alpha)
+            drawCircle(glow, radius * 2.2f, point, alpha = alpha * .12f)
+            drawCircle(glow, radius, point, alpha = alpha)
         }
     }
 }

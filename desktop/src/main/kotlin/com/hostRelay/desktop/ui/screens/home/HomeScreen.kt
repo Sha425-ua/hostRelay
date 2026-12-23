@@ -13,7 +13,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
@@ -24,12 +23,12 @@ import com.hostRelay.desktop.ui.components.GameRail
 import com.hostRelay.desktop.ui.components.GameTabs
 import com.hostRelay.desktop.ui.components.LauncherHeader
 import com.hostRelay.desktop.ui.games.Game
-import com.hostRelay.desktop.ui.theme.DividerColor
 import com.hostRelay.desktop.ui.theme.Gold
+import com.hostRelay.desktop.ui.theme.ThemeMode
 import kotlin.random.Random
 
 @Composable
-fun HomeScreen() {
+internal fun HomeScreen(theme: ThemeMode, onThemeChange: (ThemeMode) -> Unit) {
     var game by remember { mutableStateOf(Game.Minecraft) }
     val seeds = remember { mutableStateMapOf(game to Random.nextInt()) }
     var sparks by remember { mutableStateOf(true) }
@@ -40,7 +39,7 @@ fun HomeScreen() {
 
     Column(Modifier.fillMaxSize()) {
         LauncherHeader(sparks) { showSettings = true }
-        HorizontalDivider(color = DividerColor)
+        HorizontalDivider()
         GameTabs(game) {
             seeds[it] = Random.nextInt()
             game = it
@@ -62,9 +61,15 @@ fun HomeScreen() {
     }
 
     if (showSettings) {
-        AppearanceDialog(sparks, decorations, { sparks = it }, { decorations = it }) {
-            showSettings = false
-        }
+        AppearanceDialog(
+            theme = theme,
+            onThemeChange = onThemeChange,
+            sparks = sparks,
+            decorations = decorations,
+            onSparks = { sparks = it },
+            onDecorations = { decorations = it },
+            onClose = { showSettings = false },
+        )
     }
     if (showRoom) {
         RoomDialog(rooms[game] ?: RoomDraft(), onClose = { showRoom = false }) {
@@ -100,21 +105,24 @@ private fun GameMenu(game: Game, configured: Boolean, modifier: Modifier, onSetu
         ) {
             Spacer(Modifier.height(topSpace))
             Text(
-                game.title, color = Color.White, maxLines = 1,
+                game.title, color = MaterialTheme.colorScheme.onBackground, maxLines = 1,
                 autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = if (compact) 38.sp else 68.sp),
                 style = TextStyle(
                     fontWeight = FontWeight.Black,
                     letterSpacing = if (compact) (-1).sp else (-2).sp,
-                    shadow = Shadow(Color.Black, blurRadius = 20f),
+                    shadow = Shadow(backdrop, blurRadius = 20f),
                 ),
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Spacer(Modifier.size(28.dp, 1.dp).background(Gold))
-                Text(game.caption, color = Gold, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 3.sp)
+                Text(
+                    game.caption, color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 3.sp,
+                )
                 Spacer(Modifier.size(28.dp, 1.dp).background(Gold))
             }
             Spacer(Modifier.height(if (compact) 16.dp else 34.dp))
-            Button(
+            FilledTonalButton(
                 onClick = onSetup, modifier = Modifier.height(if (compact) 44.dp else 54.dp),
                 shape = RoundedCornerShape(10.dp),
             ) {
