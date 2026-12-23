@@ -12,8 +12,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -79,26 +83,63 @@ internal fun HomeScreen(theme: ThemeMode, onThemeChange: (ThemeMode) -> Unit) {
     }
 }
 
+private fun Modifier.landscapeFade(background: Color, light: Boolean, titleStart: Float): Modifier {
+    val clear = background.copy(alpha = 0f)
+    val sides = if (light) {
+        Brush.horizontalGradient(
+            0f to background, .015f to background.copy(.88f), .045f to background.copy(.28f),
+            .08f to clear, .92f to clear,
+            .955f to background.copy(.28f), .985f to background.copy(.88f), 1f to background,
+        )
+    } else {
+        Brush.horizontalGradient(
+            0f to background, .025f to background.copy(.88f), .08f to background.copy(.28f),
+            .14f to clear, .86f to clear,
+            .92f to background.copy(.28f), .975f to background.copy(.88f), 1f to background,
+        )
+    }
+    val vertical = if (light) {
+        // Keep the landscape in full color until the title, even when the window is short.
+        Brush.verticalGradient(
+            0f to background, .025f to background.copy(.78f), .065f to background.copy(.22f), .11f to clear,
+            titleStart to clear, titleStart + .12f to background.copy(.34f),
+            titleStart + .26f to background.copy(.93f), titleStart + .35f to background,
+        )
+    } else {
+        Brush.verticalGradient(
+            0f to background, .035f to background.copy(.88f), .11f to background.copy(.25f),
+            .18f to clear, .25f to clear, .62f to background.copy(.74f), 1f to background,
+        )
+    }
+    return background(sides).background(vertical)
+}
+
+private fun Modifier.titleGlow(color: Color) = drawBehind {
+    if (size.isEmpty()) return@drawBehind
+    val radius = size.height * 1.12f
+    val halo = Brush.radialGradient(
+        0f to color.copy(.82f), .6f to color.copy(.68f), 1f to color.copy(0f),
+        center = center, radius = radius,
+    )
+    scale(scaleX = (size.width * .78f + 36.dp.toPx()) / radius, scaleY = 1f) {
+        drawCircle(halo, radius)
+    }
+}
+
 @Composable
 private fun GameMenu(game: Game, configured: Boolean, modifier: Modifier, onSetup: () -> Unit) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val compact = maxHeight < 420.dp || maxWidth < 480.dp
-        val topSpace = maxHeight * if (compact) .35f else .46f
-        Image(game.landscape, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
         val backdrop = MaterialTheme.colorScheme.background
-        val clear = backdrop.copy(alpha = 0f)
-        Box(
-            Modifier.matchParentSize()
-                .background(Brush.horizontalGradient(
-                    0f to backdrop, .025f to backdrop.copy(.88f), .08f to backdrop.copy(.28f),
-                    .14f to clear, .86f to clear,
-                    .92f to backdrop.copy(.28f), .975f to backdrop.copy(.88f), 1f to backdrop,
-                ))
-                .background(Brush.verticalGradient(
-                    0f to backdrop, .035f to backdrop.copy(.88f), .11f to backdrop.copy(.25f),
-                    .18f to clear, .25f to clear, .62f to backdrop.copy(.74f), 1f to backdrop,
-                )),
-        )
+        val light = backdrop.luminance() > .5f
+        val normalSpace = maxHeight * if (compact) .35f else .46f
+        val topSpace = if (light) {
+            val controls = if (compact) 150.dp else 226.dp
+            (maxHeight - controls).coerceIn(normalSpace, maxHeight * .56f)
+        } else normalSpace
+        Image(game.landscape, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
+        val titleStart = topSpace / maxHeight.coerceAtLeast(1.dp)
+        Box(Modifier.matchParentSize().landscapeFade(backdrop, light, titleStart))
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -106,6 +147,7 @@ private fun GameMenu(game: Game, configured: Boolean, modifier: Modifier, onSetu
             Spacer(Modifier.height(topSpace))
             Text(
                 game.title, color = MaterialTheme.colorScheme.onBackground, maxLines = 1,
+                modifier = if (light) Modifier.titleGlow(backdrop) else Modifier,
                 autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = if (compact) 38.sp else 68.sp),
                 style = TextStyle(
                     fontWeight = FontWeight.Black,
