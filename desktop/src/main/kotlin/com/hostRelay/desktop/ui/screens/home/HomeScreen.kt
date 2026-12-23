@@ -53,20 +53,13 @@ fun HomeScreen() {
             game = it
             seed++
         }
-        HorizontalDivider(color = DividerColor)
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val showRails = decorations && maxWidth >= 360.dp
             val rail = Modifier.fillMaxHeight().width(minOf(maxWidth * .085f, 110.dp))
             Row(Modifier.fillMaxSize()) {
-                if (showRails) {
-                    MinecraftRail(rail, seed)
-                    VerticalDivider(color = DividerColor)
-                }
+                if (showRails) MinecraftRail(rail, seed)
                 GameMenu(game, room, Modifier.weight(1f).fillMaxHeight()) { showRoom = true }
-                if (showRails) {
-                    VerticalDivider(color = DividerColor)
-                    MinecraftRail(rail, seed.inv())
-                }
+                if (showRails) MinecraftRail(rail, seed.inv())
             }
         }
     }
@@ -145,9 +138,20 @@ private fun GameMenu(game: Game, room: RoomDraft, modifier: Modifier, onSetup: (
         val compact = maxHeight < 420.dp || maxWidth < 480.dp
         val topSpace = maxHeight * if (compact) .35f else .46f
         Image(landscape, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-            .25f to Color.Transparent, .62f to Color.Black.copy(.74f), 1f to Color.Black,
-        )))
+        val backdrop = MaterialTheme.colorScheme.background
+        val clear = backdrop.copy(alpha = 0f)
+        Box(
+            Modifier.matchParentSize()
+                .background(Brush.horizontalGradient(
+                    0f to backdrop, .025f to backdrop.copy(.88f), .08f to backdrop.copy(.28f),
+                    .14f to clear, .86f to clear,
+                    .92f to backdrop.copy(.28f), .975f to backdrop.copy(.88f), 1f to backdrop,
+                ))
+                .background(Brush.verticalGradient(
+                    0f to backdrop, .035f to backdrop.copy(.88f), .11f to backdrop.copy(.25f),
+                    .18f to clear, .25f to clear, .62f to backdrop.copy(.74f), 1f to backdrop,
+                )),
+        )
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

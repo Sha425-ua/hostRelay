@@ -64,17 +64,6 @@ fun MinecraftRail(modifier: Modifier, seed: Int) {
     val items = remember(seed) { minecraftItems.shuffled(Random(seed)) }
     val offsets = remember(seed) { List(items.size) { Random.nextFloat() } }
     Canvas(modifier) {
-        val step = 14.dp.toPx()
-        val columns = (size.width / step).toInt()
-        val rows = (size.height / step).toInt()
-        val left = (size.width - (columns - 1) * step) / 2
-        val top = (size.height - (rows - 1) * step) / 2
-        for (x in 0 until columns) {
-            for (y in 0 until rows) {
-                drawCircle(Color(0xFF393730), 1.dp.toPx(), Offset(left + x * step, top + y * step))
-            }
-        }
-
         val count = (size.height / 110.dp.toPx()).toInt().coerceIn(1, items.size)
         val unit = minOf(2.6.dp.toPx(), size.width / 18, size.height / 15)
         repeat(count) { i ->
