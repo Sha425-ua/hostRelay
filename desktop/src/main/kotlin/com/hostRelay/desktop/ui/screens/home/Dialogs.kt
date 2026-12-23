@@ -58,7 +58,7 @@ internal fun AppearanceDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Частицы над названием", Modifier.weight(1f))
+                    Text("Частицы вокруг названия", Modifier.weight(1f))
                     Switch(sparks, onSparks)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {

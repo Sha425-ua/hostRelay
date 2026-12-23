@@ -10,31 +10,53 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.dp
-import com.hostRelay.desktop.ui.theme.Gold
+import kotlin.math.round
 import kotlin.random.Random
 
-// Pixel silhouettes on an 11 x 11 grid.
+// The same five shades are available to each sprite: highlights, midtone, shadow and two wood tones.
+private class Sprite(light: Color, mid: Color, dark: Color, vararg val rows: String) {
+    val palette = listOf(Color.Transparent, light, mid, dark, Color(0xFFC68958), Color(0xFF77442D))
+}
+
 private val minecraftItems = listOf(
-    listOf(
-        "...#####...", "......###..", ".......###.", "......##.#.", ".....##..#.",
-        "....##...#.", "...##......", "..##.......", ".##........", "##.........",
+    // Pickaxe
+    Sprite(
+        Color(0xFFC5FFF1), Color(0xFF36E9CB), Color(0xFF078E94),
+        "...11122...", "....32222..", "......3222.", "......4532.", ".....45..23",
+        "....45...23", "...45....23", "..45......3", ".45........", "45.........", "5..........",
     ),
-    listOf(
-        "........###", ".......####", "......####.", ".....####..", "....####...",
-        ".#.####....", ".#####.....", "..###......", ".#####.....", "##..##.....",
+    // Sword
+    Sprite(
+        Color(0xFFF9EFFF), Color(0xFFC196FF), Color(0xFF8853DD),
+        "........112", ".......1123", "......1123.", ".....1123..", "....1123...",
+        ".2.1123....", ".32123.....", "..322......", ".45323.....", "45..33.....", "5..........",
     ),
-    listOf(
-        "...........", ".###...###.", "#####.#####", "###########", "###########",
-        ".#########.", "..#######..", "...#####...", "....###....", ".....#.....",
+    // Heart
+    Sprite(
+        Color(0xFFFFB8C2), Color(0xFFFF3F59), Color(0xFFBE1D42),
+        ".222...222.", "21122.22223", "21222222223", "22222222223", ".222222223.",
+        "..2222223..", "...22223...", "....223....", ".....3.....",
     ),
-    listOf(
-        "..#######..", ".##..#..##.", "##..###..##", "###########", ".##.#.#.##.",
-        "..##.#.##..", "...#####...", "....###....", ".....#.....",
+    // Diamond
+    Sprite(
+        Color(0xFFE0FCFF), Color(0xFF5FD6FF), Color(0xFF3682F0),
+        "..1111122..", ".121112222.", "12211222223", "11111122223", ".212222323.",
+        "..2122323..", "...21233...", "....223....", ".....3.....",
     ),
-    listOf(
-        ".....#.....", "....###....", "...#####...", "....###....", "..#######..",
-        "...#####...", ".#########.", "###########", "....###....", "....###....",
+    // Spruce
+    Sprite(
+        Color(0xFF9BF9A4), Color(0xFF32C684), Color(0xFF0D8067),
+        ".....1.....", "....122....", "...11223...", "....223....", "..1122223..",
+        "...22333...", ".112222233.", "12222223333", "....445....", "....455....",
     ),
+)
+
+private val grassBlock = Sprite(
+    Color(0xFFA6E264), Color(0xFF64BF46), Color(0xFF378138),
+    ".......11.......", ".....111211.....", "...1122111122...", ".11121112212222.",
+    "1221122112222223", "2212211222223333", "2222211222333233", "3222222233333335",
+    "4323222233353535", "5434233235355455", "4454354335545555", ".45434453555545.",
+    "...4544455545...", ".....454555.....", ".......45.......",
 )
 
 @Composable
@@ -63,11 +85,17 @@ fun MinecraftRail(modifier: Modifier, seed: Int) {
     }
 }
 
-private fun DrawScope.drawItem(item: List<String>, at: Offset, unit: Float) {
-    item.forEachIndexed { y, row ->
+private fun DrawScope.drawItem(item: Sprite, at: Offset, unit: Float) {
+    val origin = at - Offset(item.rows.first().length / 2f, item.rows.size / 2f) * unit
+    item.rows.forEachIndexed { y, row ->
         row.forEachIndexed { x, pixel ->
-            if (pixel == '#') {
-                drawRect(Gold, at + Offset((x - 5.5f) * unit, (y - 5f) * unit), Size(unit * .92f, unit * .92f))
+            if (pixel != '.') {
+                // Share exact pixel edges to avoid dark seams at fractional display scales.
+                val left = round(origin.x + x * unit)
+                val top = round(origin.y + y * unit)
+                val right = round(origin.x + (x + 1) * unit)
+                val bottom = round(origin.y + (y + 1) * unit)
+                drawRect(item.palette[pixel.digitToInt()], Offset(left, top), Size(right - left, bottom - top))
             }
         }
     }
@@ -75,18 +103,7 @@ private fun DrawScope.drawItem(item: List<String>, at: Offset, unit: Float) {
 
 @Composable
 fun GrassBlock() {
-    val pixels = listOf(
-        "111221112121", "212111211122", "222212221212", "322222322222",
-        "432332432324", "343432343343", "534343454435", "443544343534",
-        "345334533443", "533443445334", "344534334453", "435344533434",
-    )
-    val colors = listOf(Color.Transparent, Gold, Color(0xFFECAE1D), Color(0xFFAB7340), Color(0xFF774929), Color(0xFF59321F))
-    Canvas(Modifier.size(24.dp)) {
-        val unit = size.width / pixels.size
-        pixels.forEachIndexed { y, row ->
-            row.forEachIndexed { x, code ->
-                drawRect(colors[code.digitToInt()], Offset(x * unit, y * unit), Size(unit, unit))
-            }
-        }
+    Canvas(Modifier.size(28.dp)) {
+        drawItem(grassBlock, center, size.width / grassBlock.rows.first().length)
     }
 }
