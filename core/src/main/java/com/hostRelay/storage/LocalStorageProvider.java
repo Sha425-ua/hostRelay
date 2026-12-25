@@ -1,6 +1,7 @@
 package com.hostRelay.storage;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -14,7 +15,7 @@ public class LocalStorageProvider implements StorageProvider {
         try {
             Files.createDirectories(rootDir);
         } catch (IOException e) {
-            throw new StorageException(e.getMessage(), e.getCause());
+            throw new StorageException(e.getMessage(), e);
         }
     }
 
@@ -24,7 +25,7 @@ public class LocalStorageProvider implements StorageProvider {
         }
 
         Path result = rootDir.resolve(key).normalize();
-        if (!result.startsWith(rootDir)) {
+        if (!result.startsWith(rootDir) || result.equals(rootDir)) {
             throw new IllegalArgumentException("Invalid key: " + key);
         }
         return result;
@@ -33,15 +34,13 @@ public class LocalStorageProvider implements StorageProvider {
     @Override
     public void uploadFile(String key, Path source) {
         if (source == null || !Files.isRegularFile(source)) {
-            throw new StorageException("Invalid source: " + source);
+            throw new IllegalArgumentException("Invalid source: " + source);
         }
 
         Path target = resolveKey(key);
 
         try {
-            if (target.getParent() != null) {
-                Files.createDirectories(target.getParent());
-            }
+            Files.createDirectories(target.getParent());
             Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             throw new StorageException("Failed to upload file: " + key, e);
@@ -94,9 +93,7 @@ public class LocalStorageProvider implements StorageProvider {
         Path target = resolveKey(key);
 
         try {
-            if (target.getParent() != null) {
-                Files.createDirectories(target.getParent());
-            }
+            Files.createDirectories(target.getParent());
             Files.write(target, data);
         } catch (IOException e) {
             throw new StorageException("Failed to write file: " + key, e);
@@ -107,9 +104,6 @@ public class LocalStorageProvider implements StorageProvider {
     public byte[] readBytes(String key) {
         Path target = resolveKey(key);
         try {
-            if (!Files.isRegularFile(target)) {
-                throw new StorageException("File does not exist: " + key);
-            }
             return Files.readAllBytes(target);
         } catch (IOException e) {
             throw new StorageException("Failed to read file: " + key, e);
@@ -123,13 +117,12 @@ public class LocalStorageProvider implements StorageProvider {
         }
 
         try (var paths = Files.walk(rootDir)) {
-            return paths
-                    .filter(Files::isRegularFile)
+            return paths.filter(Files::isRegularFile)
                     .map(path -> rootDir.relativize(path).toString().replace('\\', '/'))
                     .filter(key -> key.startsWith(prefix))
                     .sorted()
                     .toList();
-        } catch (IOException e) {
+        } catch (IOException | UncheckedIOException e) {
             throw new StorageException("Failed to list files: " + prefix, e);
         }
     }
